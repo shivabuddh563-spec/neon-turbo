@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neon Turbo Dodge - High Speed Car Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      background: #090a0f;
+      color: #fff;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      height: 100vh;
+      max-height: 780px;
+      background: #141722;
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.2);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* टॉप स्कोर बार */
+    #hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .badge {
+      background: rgba(15, 20, 35, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
+      backdrop-filter: blur(4px);
+    }
+
+    .badge span {
+      color: #00f0ff;
+    }
+
+    .coin-badge span {
+      color: #ffd700;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* मोबाइल टच कंट्रोल्स */
+    #controls {
+      position: absolute;
+      bottom: 65px; /* Ad बैनर के ठीक ऊपर */
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 18px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .ctrl-btn {
+      pointer-events: auto;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: rgba(0, 240, 255, 0.14);
+      border: 2px solid rgba(0, 240, 255, 0.45);
+      color: #fff;
+      font-size: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+      transition: transform 0.08s, background 0.08s;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.92);
+      background: rgba(0, 240, 255, 0.35);
+    }
+
+    /* Adsterra / Monetag बैनर के लिए तैयार स्लॉट */
+    #ad-slot {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 55px;
+      background: #0d1018;
+      border-top: 1px solid #22283a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #6c7a9c;
+      z-index: 15;
+    }
+
+    /* स्टार्ट और गेम ओवर स्क्रीन */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 10, 15, 0.88);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 20;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #00f0ff, #ff007f);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    p.sub {
+      color: #b0b8d1;
+      font-size: 14px;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .stats-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 16px 28px;
+      margin-bottom: 24px;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 6px 0;
+      font-size: 16px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00f0ff, #0077ff);
+      color: #050811;
+      border: none;
+      padding: 15px 38px;
+      font-size: 18px;
+      font-weight: 800;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 240, 255, 0.4);
+      transition: transform 0.15s;
+      margin-bottom: 12px;
+      width: 100%;
+      max-width: 250px;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.95);
+    }
+
+    .btn-share {
+      background: transparent;
+      color: #00f0ff;
+      border: 1.5px solid #00f0ff;
+      padding: 11px 24px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 30px;
+      cursor: pointer;
+      width: 100%;
+      max-width: 250px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <!-- ऊपर का स्कोर कार्ड -->
+  <div id="hud">
+    <div class="badge">SCORE: <span id="score-val">0</span></div>
+    <div class="badge coin-badge">🪙 <span id="coin-val">0</span></div>
+    <div class="badge">BEST: <span id="best-val">0</span></div>
+  </div>
+
+  <!-- गेम कैनवास -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- टच बटन -->
+  <div id="controls">
+    <button class="ctrl-btn" id="btn-left">◀</button>
+    <button class="ctrl-btn" id="btn-right">▶</button>
+  </div>
+
+  <!-- स्टार्ट स्क्रीन -->
+  <div class="overlay" id="start-screen">
+    <h1>NEON TURBO</h1>
+    <p class="sub">ट्रैफिक से बचें, कॉइन्स इकट्ठा करें और हाई-स्कोर बनाएं!<br>बटन दबाएं या स्क्रीन स्वाइप करें।</p>
+    <div class="stats-box">
+      <div class="stats-row"><span>🏆 बेस्ट स्कोर:</span> <strong id="start-best">0</strong></div>
+      <div class="stats-row"><span>🪙 कुल कॉइन्स:</span> <strong id="start-coins">0</strong></div>
+    </div>
+    <button class="btn-primary" id="start-btn">PLAY NOW</button>
+  </div>
+
+  <!-- गेम ओवर स्क्रीन -->
+  <div class="overlay hidden" id="gameover-screen">
+    <h1 style="background: linear-gradient(90deg, #ff4d4d, #ff9900); -webkit-background-clip: text;">CRASHED!</h1>
+    <p class="sub" id="challenge-msg">क्या आप अपना रिकॉर्ड तोड़ सकते हैं?</p>
+    <div class="stats-box">
+      <div class="stats-row"><span>आपका स्कोर:</span> <strong id="final-score">0</strong></div>
+      <div class="stats-row"><span>🏆 बेस्ट स्कोर:</span> <strong id="final-best">0</strong></div>
+      <div class="stats-row"><span>🪙 कॉइन्स मिले:</span> <strong id="final-coins">0</strong></div>
+    </div>
+    <button class="btn-primary" id="restart-btn">PLAY AGAIN</button>
+    <button class="btn-share" id="share-btn">🔥 दोस्त को चैलेंज करें</button>
+  </div>
+
+  <!-- यहाँ आप Adsterra या Monetag का 320x50 Banner Ad कोड पेस्ट कर सकते हैं -->
+  <div id="ad-slot">
+    <span>AD SPACE (320x50 Banner)</span>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const wrapper = document.getElementById('game-wrapper');
+
+  // साउंड जनरेटर (बिना किसी बाहरी MP3 के)
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playTone(freq, type, duration, vol = 0.1) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  // रेस्पॉन्सिव कैनवास साइज
+  function resize() {
+    canvas.width = wrapper.clientWidth;
+    canvas.height = wrapper.clientHeight - 55; // Ad स्लॉट की जगह छोड़कर
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // सेव किया हुआ डेटा
+  let bestScore = parseInt(localStorage.getItem('neon_best') || '0');
+  let totalCoins = parseInt(localStorage.getItem('neon_coins') || '0');
+
+  document.getElementById('best-val').innerText = bestScore;
+  document.getElementById('start-best').innerText = bestScore;
+  document.getElementById('start-coins').innerText = totalCoins;
+
+  // गेम वेरिएबल्स
+  const LANES = 3;
+  let gameRunning = false;
+  let score = 0;
+  let runCoins = 0;
+  let speed = 6;
+  let roadOffset = 0;
+  let animationId;
+
+  // प्लेयर कार
+  const player = {
+    lane: 1, // 0 = Left, 1 = Center, 2 = Right
+    x: 0,
+    y: 0,
+    w: 46,
+    h: 82,
+    targetX: 0
+  };
+
+  let enemies = [];
+  let coins = [];
+  let particles = [];
+  let spawnTimer = 0;
+
+  function getLaneCenter(laneIndex) {
+    const roadMargin = canvas.width * 0.08;
+    const roadWidth = canvas.width - roadMargin * 2;
+    const laneWidth = roadWidth / LANES;
+    return roadMargin + laneWidth * laneIndex + laneWidth / 2;
+  }
+
+  function resetGame() {
+    score = 0;
+    runCoins = 0;
+    speed = 6.5;
+    player.lane = 1;
+    player.x = getLaneCenter(1);
+    player.targetX = player.x;
+    player.y = canvas.height - 175;
+    enemies = [];
+    coins = [];
+    particles = [];
+    spawnTimer = 0;
+    updateHUD();
+  }
+
+  function updateHUD() {
+    document.getElementById('score-val').innerText = Math.floor(score);
+    document.getElementById('coin-val').innerText = runCoins;
+    document.getElementById('best-val').innerText = bestScore;
+  }
+
+  // लेफ्ट / राइट मूवमेंट
+  function moveLeft() {
+    if (!gameRunning) return;
+    if (player.lane > 0) {
+      player.lane--;
+      player.targetX = getLaneCenter(player.lane);
+      playTone(320, 'sine', 0.08, 0.08);
+    }
+  }
+
+  function moveRight() {
+    if (!gameRunning) return;
+    if (player.lane < LANES - 1) {
+      player.lane++;
+      player.targetX = getLaneCenter(player.lane);
+      playTone(380, 'sine', 0.08, 0.08);
+    }
+  }
+
+  document.getElementById('btn-left').addEventListener('touchstart', (e) => { e.preventDefault(); moveLeft(); });
+  document.getElementById('btn-right').addEventListener('touchstart', (e) => { e.preventDefault(); moveRight(); });
+  document.getElementById('btn-left').addEventListener('mousedown', moveLeft);
+  document.getElementById('btn-right').addEventListener('mousedown', moveRight);
+
+  // कीबोर्ड सपोर्ट
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft();
+    if (e.key === 'ArrowRight' || e.key === 'd') moveRight();
+  });
+
+  // स्वाइप सपोर्ट
+  let touchStartX = 0;
+  canvas.addEventListener('touchstart', (e) => {
+    touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+
+  canvas.addEventListener('touchend', (e) => {
+    const diff = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(diff) > 30) {
+      if (diff < 0) moveLeft();
+      else moveRight();
+    }
+  }, { passive: true });
+
+  // दुश्मन कारें और कॉइन्स बनाना
+  const enemyColors = ['#ff0055', '#ff9900', '#a64dff', '#00ff88'];
+  function spawnEntities() {
+    const lane = Math.floor(Math.random() * LANES);
+    const color = enemyColors[Math.floor(Math.random() * enemyColors.length)];
+    enemies.push({
+      lane,
+      x: getLaneCenter(lane),
+      y: -100,
+      w: 46,
+      h: 82,
+      color,
+      speedOffset: Math.random() * 1.5
+    });
+
+    // किसी दूसरी लेन में कॉइन डालें
+    if (Math.random() < 0.75) {
+      const coinLane = (lane + 1 + Math.floor(Math.random() * 2)) % LANES;
+      coins.push({
+        x: getLaneCenter(coinLane),
+        y: -110,
+        r: 13
+      });
+    }
+  }
+
+  // धमाका (Particles)
+  function createExplosion(x, y, color) {
+    for (let i = 0; i < 24; i++) {
+      particles.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 10,
+        vy: (Math.random() - 0.5) * 10,
+        life: 1,
+        color
+      });
+    }
+  }
+
+  // कार ड्रॉ करना
+  function drawCar(x, y, w, h, color, isPlayer = false) {
+    ctx.save();
+    ctx.translate(x - w / 2, y - h / 2);
+
+    // नियॉन ग्लो
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = color;
+
+    // बॉडी
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, w, h, 10);
+    ctx.fill();
+
+    // विंडशील्ड
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#0b0e17';
+    ctx.beginPath();
+    ctx.roundRect(6, isPlayer ? 18 : 42, w - 12, 22, 5);
+    ctx.fill();
+
+    // हेडलाइट्स / टेललाइट्स
+    ctx.fillStyle = isPlayer ? '#ffffff' : '#ff2a2a';
+    ctx.fillRect(6, isPlayer ? 2 : h - 6, 10, 4);
+    ctx.fillRect(w - 16, isPlayer ? 2 : h - 6, 10, 4);
+
+    ctx.restore();
+  }
+
+  function update() {
+    if (!gameRunning) return;
+
+    // स्पीड धीरे-धीरे बढ़ाएं
+    speed += 0.0025;
+    score += speed * 0.04;
+    roadOffset = (roadOffset + speed) % 60;
+
+    // स्मूद लेन चेंज
+    player.x += (player.targetX - player.x) * 0.25;
+
+    // स्पॉन टाइमर
+    spawnTimer += speed;
+    if (spawnTimer > 270) {
+      spawnEntities();
+      spawnTimer = 0;
+    }
+
+    // दुश्मन कारों को अपडेट करें
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      e.y += speed + e.speedOffset;
+
+      // टक्कर चेक (Collision)
+      if (
+        Math.abs(player.x - e.x) < (player.w + e.w) * 0.42 &&
+        Math.abs(player.y - e.y) < (player.h + e.h) * 0.44
+      ) {
+        endGame();
+        return;
+      }
+
+      if (e.y > canvas.height + 100) {
+        enemies.splice(i, 1);
+      }
+    }
+
+    // कॉइन्स अपडेट करें
+    for (let i = coins.length - 1; i >= 0; i--) {
+      const c = coins[i];
+      c.y += speed;
+
+      if (Math.hypot(player.x - c.x, player.y - c.y) < 38) {
+        runCoins++;
+        score += 15;
+        playTone(880, 'triangle', 0.12, 0.12);
+        coins.splice(i, 1);
+        continue;
+      }
+
+      if (c.y > canvas.height + 50) {
+        coins.splice(i, 1);
+      }
+    }
+
+    updateHUD();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const roadMargin = canvas.width * 0.08;
+    const roadWidth = canvas.width - roadMargin * 2;
+    const laneWidth = roadWidth / LANES;
+
+    // सड़क का बैकग्राउंड
+    ctx.fillStyle = '#181c2b';
+    ctx.fillRect(roadMargin, 0, roadWidth, canvas.height);
+
+    // साइड नियॉन बॉर्डर
+    ctx.fillStyle = '#00f0ff';
+    ctx.fillRect(roadMargin - 3, 0, 3, canvas.height);
+    ctx.fillRect(roadMargin + roadWidth, 0, 3, canvas.height);
+
+    // चलती हुई सफेद लेन लाइन्स
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([30, 30]);
+    ctx.lineDashOffset = -roadOffset;
+
+    for (let i = 1; i < LANES; i++) {
+      const lx = roadMargin + laneWidth * i;
+      ctx.beginPath();
+      ctx.moveTo(lx, 0);
+      ctx.lineTo(lx, canvas.height);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // कॉइन्स बनाएं
+    coins.forEach(c => {
+      ctx.save();
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = '#ffd700';
+      ctx.fillStyle = '#ffd700';
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#996600';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('₹', c.x, c.y + 1);
+      ctx.restore();
+    });
+
+    // दुश्मन कारें बनाएं
+    enemies.forEach(e => drawCar(e.x, e.y, e.w, e.h, e.color, false));
+
+    // प्लेयर कार बनाएं
+    if (gameRunning) {
+      drawCar(player.x, player.y, player.w, player.h, '#00f0ff', true);
+    }
+
+    // पार्टिकल्स
+    particles.forEach((p, idx) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= 0.03;
+      if (p.life <= 0) particles.splice(idx, 1);
+      else {
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, 6, 6);
+        ctx.globalAlpha = 1;
+      }
+    });
+  }
+
+  function loop() {
+    update();
+    draw();
+    animationId = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('gameover-screen').classList.add('hidden');
+    resetGame();
+    gameRunning = true;
+    playTone(520, 'sine', 0.15, 0.1);
+  }
+
+  function endGame() {
+    gameRunning = false;
+    playTone(110, 'sawtooth', 0.4, 0.18);
+    createExplosion(player.x, player.y, '#00f0ff');
+
+    const finalS = Math.floor(score);
+    if (finalS > bestScore) {
+      bestScore = finalS;
+      localStorage.setItem('neon_best', bestScore);
+      document.getElementById('challenge-msg').innerText = '🎉 नया हाई-स्कोर रिकॉर्ड!';
+    } else {
+      document.getElementById('challenge-msg').innerText = 'थोड़ा और तेज़! फिर से कोशिश करें।';
+    }
+
+    totalCoins += runCoins;
+    localStorage.setItem('neon_coins', totalCoins);
+
+    document.getElementById('final-score').innerText = finalS;
+    document.getElementById('final-best').innerText = bestScore;
+    document.getElementById('final-coins').innerText = runCoins;
+    document.getElementById('best-val').innerText = bestScore;
+
+    setTimeout(() => {
+      document.getElementById('gameover-screen').classList.remove('hidden');
+    }, 450);
+  }
+
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+
+  // WhatsApp / सोशल शेयर चैलेंज बटन
+  document.getElementById('share-btn').addEventListener('click', () => {
+    const finalS = Math.floor(score);
+    const shareText = `🔥 मैंने Neon Turbo गेम में ${finalS} स्कोर बनाया है! क्या तुम मेरा रिकॉर्ड तोड़ सकते हो? यहाँ खेलो 👇\n${window.location.href}`;
+    if (navigator.share) {
+      navigator.share({ title: 'Neon Turbo Challenge', text: shareText, url: window.location.href });
+    } else {
+      window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
+    }
+  });
+
+  // लूप शुरू करें
+  loop();
+</script>
+</body>
+  </html>
+    
